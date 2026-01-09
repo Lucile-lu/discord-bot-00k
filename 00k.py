@@ -20,21 +20,25 @@ bot = commands.Bot(command_prefix="#", intents=intents)
 # ======================
 # 回覆設定（文字/圖片/GIF）
 # ======================
-# 統一管理，方便後續新增
 RESPONSES_DATA = {
     "鄺玲玲": {"text": "你好", "file": "hello.gif"},
-
-    
-
-
-
-
-
     # 可以在這裡繼續新增
-    # "關鍵字": {"text": "文字回覆", "file": "檔名.gif 或 png"}
 }
 
-WELCOME_CHANNEL_NAME = "歡迎訊息與相關規則🎉"
+# ======================
+# 活動媒體資料（外部連結）
+# ======================
+events = {
+    "LING AVATAR FIRE AND ASH TH": [
+        "https://x.com/koiiz9/status/1999324304216064464?s=46&t=l41ZFaDCGvzH7WvPwq7vHA",
+        "https://x.com/lyun867760/status/1999127204882772248",
+        "https://x.com/lyun867760/status/1999171429414391991",
+    ],
+    "LINGORM PRESENTER LAURIER": [
+        "https://x.com/apologiseex/status/1991327938705518835?s=46&t=l41ZFaDCGvzH7WvPwq7vHA",
+        "https://x.com/apologiseex/status/1991123072888512604",
+    ],
+}
 
 # ======================
 # Bot 上線事件
@@ -42,8 +46,6 @@ WELCOME_CHANNEL_NAME = "歡迎訊息與相關規則🎉"
 @bot.event
 async def on_ready():
     print(f"✅ 機器人已登入 --> {bot.user} (id={getattr(bot.user, 'id', 'Unknown')})")
-
-# ======================
 
 # ======================
 # 訊息監聽（文字 + 圖片/GIF）
@@ -64,8 +66,11 @@ async def remind(message):
                 await message.channel.send(text)
             break
 
+    # 讓 commands 系統也能運作
+    await bot.process_commands(message)
+
 # ======================
-# 指令
+# 指令：一般功能
 # ======================
 @bot.command(name="鄺玲玲")
 async def charsiu_cmd(ctx):
@@ -86,7 +91,33 @@ async def helpme(ctx):
         "#鄺玲玲 - 鄺玲玲自我介紹\n"
         "#hello - 打招呼\n"
         "#ping - 測試延遲\n"
+        "#list_events - 查看可索取媒體的活動目錄（可在群組或私訊使用）\n"
+        "#media 活動名稱 - 私訊索取活動媒體連結\n"
     )
+
+# ======================
+# 指令：活動媒體目錄
+# ======================
+@bot.command()
+async def list_events(ctx):
+    event_list = "\n".join(events.keys())
+    await ctx.send(f"📂 目前可索取媒體的活動有：\n{event_list}")
+
+# ======================
+# 指令：私訊索取媒體連結
+# ======================
+@bot.command()
+async def media(ctx, event_name):
+    if isinstance(ctx.channel, discord.DMChannel):  # 只接受私訊
+        if event_name in events and events[event_name]:
+            links = "\n".join(events[event_name])
+            await ctx.send(f"📸 活動「{event_name}」的媒體連結：\n{links}")
+        elif event_name in events:
+            await ctx.send("該活動目前沒有媒體連結。")
+        else:
+            await ctx.send("找不到該活動，請確認名稱。")
+    else:
+        await ctx.send("請私訊我來索取活動媒體。")
 
 # ======================
 # 自動重連與啟動
