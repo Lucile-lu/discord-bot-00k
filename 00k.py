@@ -18,14 +18,6 @@ intents = discord.Intents.all()
 bot = commands.Bot(command_prefix="#", intents=intents)
 
 # ======================
-# 回覆設定（文字/圖片/GIF）
-# ======================
-RESPONSES_DATA = {
-    "鄺玲玲": {"text": "你好", "file": "hello.gif"},
-    # 可以在這裡繼續新增
-}
-
-# ======================
 # 活動媒體資料（外部連結）
 # ======================
 events = {
@@ -48,34 +40,33 @@ async def on_ready():
     print(f"✅ 機器人已登入 --> {bot.user} (id={getattr(bot.user, 'id', 'Unknown')})")
 
 # ======================
-# 訊息監聽（文字 + 圖片/GIF）
+# 指令：列出活動目錄（群組可直接點擊超連結）
 # ======================
-@bot.listen("on_message")
-async def remind(message):
-    if message.author.bot:
-        return
-
-    msg_lower = message.content.lower()
-    for key, data in RESPONSES_DATA.items():
-        if key in msg_lower:
-            text = data.get("text", "")
-            file_path = data.get("file")
-            if file_path and os.path.exists(file_path):
-                await message.channel.send(content=text, file=discord.File(file_path))
-            else:
-                await message.channel.send(text)
-            break
-
-    # 讓 commands 系統也能運作
-    await bot.process_commands(message)
+@bot.command()
+async def list_events(ctx):
+    """列出活動目錄，活動名稱直接點擊跳到第一個媒體連結"""
+    embed = discord.Embed(
+        title="📂 可索取媒體的活動目錄",
+        description="點擊活動名稱即可打開對應連結",
+        color=0x1abc9c
+    )
+    for name, links in events.items():
+        if links:
+            # 取每個活動第一個連結作為代表
+            embed.add_field(
+                name=f"[{name}]({links[0]})",
+                value=f"共 {len(links)} 個媒體連結", inline=False
+            )
+        else:
+            embed.add_field(
+                name=name,
+                value="目前無媒體連結", inline=False
+            )
+    await ctx.send(embed=embed)
 
 # ======================
-# 指令：一般功能
+# 一般功能保留
 # ======================
-@bot.command(name="鄺玲玲")
-async def charsiu_cmd(ctx):
-    await ctx.send("我是鄺玲玲")
-
 @bot.command()
 async def hello(ctx):
     await ctx.send(f"Hello {ctx.author.mention}! 我是鄺玲玲😄")
@@ -88,36 +79,10 @@ async def ping(ctx):
 async def helpme(ctx):
     await ctx.send(
         "指令列表:\n"
-        "#鄺玲玲 - 鄺玲玲自我介紹\n"
         "#hello - 打招呼\n"
         "#ping - 測試延遲\n"
-        "#list_events - 查看可索取媒體的活動目錄（可在群組或私訊使用）\n"
-        "#media 活動名稱 - 私訊索取活動媒體連結\n"
+        "#list_events - 查看活動目錄（活動名稱可直接點擊超連結）\n"
     )
-
-# ======================
-# 指令：活動媒體目錄
-# ======================
-@bot.command()
-async def list_events(ctx):
-    event_list = "\n".join(events.keys())
-    await ctx.send(f"📂 目前可索取媒體的活動有：\n{event_list}")
-
-# ======================
-# 指令：私訊索取媒體連結
-# ======================
-@bot.command()
-async def media(ctx, event_name):
-    if isinstance(ctx.channel, discord.DMChannel):  # 只接受私訊
-        if event_name in events and events[event_name]:
-            links = "\n".join(events[event_name])
-            await ctx.send(f"📸 活動「{event_name}」的媒體連結：\n{links}")
-        elif event_name in events:
-            await ctx.send("該活動目前沒有媒體連結。")
-        else:
-            await ctx.send("找不到該活動，請確認名稱。")
-    else:
-        await ctx.send("請私訊我來索取活動媒體。")
 
 # ======================
 # 自動重連與啟動
